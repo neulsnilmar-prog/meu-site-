@@ -87,6 +87,7 @@ tailwind.config = { theme: { extend: { colors: {
       <div id="topLogo"></div>
     </div>
     <div class="flex items-center gap-3">
+      <span id="syncState" class="hidden"></span>
       <input id="search" oninput="globalSearch(this.value)" placeholder="Buscar animal ou brinco..." class="hidden md:block w-64 pl-4 pr-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
       <div id="avatar" class="shrink-0"></div>
       <button onclick="logout()" title="Sair" class="p-2 text-slate-400 hover:text-red-600"><i class="fas fa-power-off text-lg"></i></button>
@@ -190,7 +191,9 @@ const NAV = [['dashboard','Visão Geral','chart-pie'], ...Object.entries(M).map(
 const KEY = 'lactagest_v45', SESSION = 'lactagest_session';
 let db = { users: [], customLogo: '', ...Object.fromEntries(Object.keys(M).map(k => [k, []])) };
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { notify('Não foi possível salvar: armazenamento do navegador cheio.'); } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { notify('Não foi possível salvar: armazenamento do navegador cheio.'); }
+  if (typeof sincronizarParaNuvem === 'function') sincronizarParaNuvem();
+}
 /* Senha guardada só como hash (nunca em texto puro). Proteção local, não substitui um servidor. */
 const hash = s => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
 const passHash = (id, p) => hash(id + '|' + p);
@@ -259,6 +262,7 @@ function removePhoto(id) {
 }
 function login(e) {
   e.preventDefault();
+  if (!db.users.length) return notify('Carregando os dados da nuvem… tente de novo em instantes.');
   const u = $('lu').value.trim().toLowerCase(), p = $('lp').value;
   const x = db.users.find(x => x.user.toLowerCase() === u);
   if (x && x.pass === passHash(x.id, p)) { sessionStorage.setItem(SESSION, x.id); enter(x.id); }
@@ -681,47 +685,83 @@ function importJSON(ev) {
 }
 
 /* ============ Início ============ */
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+  if (typeof iniciarNuvem === 'function') await iniciarNuvem();
   load(); logos();
+  if (typeof nuvemVazia !== 'undefined' && nuvemVazia) sincronizarParaNuvem();
   const u = sessionStorage.getItem(SESSION);
   if (u) enter(u);
 });
 </script>
-<!-- Supabase (nuvem): preencha a URL e a chave abaixo para ativar -->
+<!-- Supabase: sincroniza os dados entre computador e celular -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  // 1. Conexão com o seu banco (use só a chave "anon public", nunca a "service_role")
-  const supabaseUrl = 'COLE_SUA_PROJECT_URL_AQUI';
-  const supabaseKey = 'COLE_SUA_CHAVE_ANON_PUBLIC_AQUI';
-  const nuvem = (window.supabase && supabaseUrl.startsWith('https://')) ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+  // 1. Conexão com o banco (use só a chave "anon public", nunca a "service_role")
+  const supabaseUrl = 'SUA_PROJECT_URL';
+  const supabaseKey = 'SUA_CHAVE_ANON_PUBLIC';
+  const nuvem = (window.supabase && /^https:\/\/.+/.test(supabaseUrl) && !supabaseKey.startsWith('SUA_')) ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+  let podeEnviar = false, nuvemVazia = false, fila = null;
 
-  // 2. Exemplo de função para SALVAR dado na nuvem
-  async function salvarDado(valorDigitado) {
+  const setSync = st => {
+    const el = document.getElementById('syncState');
+    if (!el) return;
+    if (!nuvem) { el.className = 'hidden'; return; }
+    const m = { ok: ['cloud', 'text-emerald-700', 'Sincronizado com a nuvem'], sync: ['arrows-rotate fa-spin', 'text-blue-700', 'Sincronizando…'], off: ['triangle-exclamation', 'text-amber-700', 'Sem conexão com a nuvem: as alterações ficam só neste aparelho. Recarregue a página quando a internet voltar.'] }[st];
+    el.className = 'text-lg ' + m[1]; el.title = m[2]; el.innerHTML = '<i class="fas fa-' + m[0] + '"></i>';
+  };
+  const comTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('tempo esgotado')), ms))]);
+
+  // Baixa TUDO do Supabase para este aparelho
+  async function baixarDaNuvem(silencioso) {
     if (!nuvem) return;
-    const { error } = await nuvem
-      .from('dados') // Nome da tabela que você criou
-      .insert([{ texto: valorDigitado }]); // Nome da coluna e o valor
-
-    if (error) console.error('Erro ao salvar:', error);
-    else carregarDados(); // Atualiza a tela após salvar
-  }
-
-  // 3. Exemplo de função para LER dados da nuvem (Sincronização)
-  async function carregarDados() {
-    if (!nuvem) return;
-    const { data, error } = await nuvem
-      .from('dados')
-      .select('*');
-
-    if (error) console.error('Erro ao ler:', error);
-    else {
-      console.log('Dados sincronizados:', data);
-      // Aqui você coloca o código que exibe 'data' na tela do seu HTML
+    try {
+      const { data, error } = await comTimeout(nuvem.from('backup_sistema').select('dados').eq('id', 1).single(), 6000);
+      if (error) throw error;
+      const dados = (data && data.dados) || {};
+      if (dados[KEY]) {
+        const local = localStorage.getItem(KEY);
+        if (local && local !== dados[KEY]) localStorage.setItem(KEY + '_antes_da_nuvem', local); // cópia de segurança
+        localStorage.setItem(KEY, dados[KEY]);
+        nuvemVazia = false;
+      } else nuvemVazia = true;
+      podeEnviar = true; setSync('ok');
+    } catch (e) {
+      console.error('Erro ao baixar da nuvem:', e);
+      if (!silencioso) { podeEnviar = false; setSync('off'); }
     }
   }
 
-  // Carrega os dados assim que o site abrir no celular ou PC
-  carregarDados();
+  // Envia TUDO deste aparelho para o Supabase (chamada a cada vez que o sistema salva)
+  function sincronizarParaNuvem() {
+    if (!nuvem || !podeEnviar) return;
+    clearTimeout(fila);
+    fila = setTimeout(async () => {
+      setSync('sync');
+      try {
+        const pacote = { [KEY]: localStorage.getItem(KEY) };
+        const { data, error } = await nuvem.from('backup_sistema').update({ dados: pacote }).eq('id', 1).select('id');
+        if (error || !data || !data.length) throw error || new Error('Nenhuma linha atualizada: confira o SQL e as regras de acesso.');
+        setSync('ok');
+      } catch (e) { console.error('Erro ao enviar para a nuvem:', e); setSync('off'); }
+    }, 700);
+  }
+
+  async function iniciarNuvem() { if (!nuvem) return; setSync('sync'); await baixarDaNuvem(); }
+
+  // Com o sistema aberto: ao voltar para a aba/app, puxa o que foi alterado em outro aparelho
+  async function atualizarDaNuvem() {
+    if (!nuvem || !podeEnviar || !me) return;
+    const antes = localStorage.getItem(KEY);
+    await baixarDaNuvem(true);
+    const depois = localStorage.getItem(KEY);
+    if (depois && depois !== antes) {
+      db = { ...db, ...JSON.parse(depois) };
+      me = db.users.find(x => x.id === me.id);
+      if (!me) return logout();
+      setAvatar(); logos(); show(tab);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') atualizarDaNuvem(); });
 </script>
 </body>
 </html>
