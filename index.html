@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lactagest v4.5 – Gestão de Propriedade Leiteira</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  ink:     '#27324F',
+  slate:   { 50:'#1A2236',100:'#202A42',200:'#2C3857',300:'#445273',400:'#7C8BAF',500:'#98A6C7',600:'#B4C0DB',700:'#CCD5EA',800:'#E2E8F6',900:'#F4F7FF' },
+  emerald: { 50:'#0E2A2C',100:'#123E40',200:'#1B5F5B',500:'#2DD4BF',600:'#0F9488',700:'#5EEAD4',800:'#99F6E4',900:'#CCFBF1' },
+  amber:   { 50:'#2D2410',100:'#3F3213',200:'#5C4A18',500:'#FBBF24',600:'#D99A0B',700:'#FCD34D',900:'#FEF3C7' },
+  blue:    { 50:'#10233F',100:'#16325A',200:'#1F4A85',600:'#3B82F6',700:'#7FB0FF' },
+  purple:  { 50:'#241638',100:'#32204F',200:'#4B3178',600:'#8B5CF6',700:'#B79CFF' },
+  red:     { 50:'#2F1518',100:'#451C21',200:'#6B2A31',400:'#F87171',600:'#EF4444',700:'#FCA5A5',900:'#FECACA' }
+} } } };
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&family=Outfit:wght@600;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root { --bg:#0B1020; --panel:#141B2D; --line:#232E4A; }
+  body { font-family:'Plus Jakarta Sans',system-ui,sans-serif; background:var(--bg) !important; color:#E2E8F6; }
+  h1,h2,h3,main div.text-2xl { font-family:'Outfit',sans-serif; letter-spacing:-.01em; }
+  .logo-fallback { display:inline-flex; align-items:center; gap:8px; font-family:'Outfit',sans-serif; font-weight:800; font-size:1.3rem; letter-spacing:.05em; background:linear-gradient(90deg,#5EEAD4,#7FB0FF); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #topLogo img, #loginLogo img { background:#fff; padding:5px 12px; border-radius:12px; }
+  header { background:rgba(15,21,38,.88) !important; backdrop-filter:blur(10px); border-bottom:1px solid var(--line) !important; }
+  header #search { background:#1A2236 !important; border-color:var(--line) !important; color:#fff; }
+  aside { background:#0F1526 !important; color:#A9B6D6; border-right:1px solid var(--line); }
+  #nav .nav-btn { color:#A9B6D6; }
+  #nav .nav-btn:hover { background:rgba(255,255,255,.07) !important; color:#fff; }
+  #nav .nav-btn.bg-emerald-600 { background:linear-gradient(90deg,#0F9488,#3B82F6) !important; color:#fff !important; box-shadow:0 8px 20px -8px rgba(59,130,246,.7); }
+  main { background:radial-gradient(900px 400px at 85% -10%,rgba(59,130,246,.18),transparent),radial-gradient(700px 400px at 0% 100%,rgba(20,184,166,.14),transparent); }
+  main .bg-white, #modalForm { background:var(--panel); }
+  main .shadow-sm { box-shadow:0 12px 30px -16px rgba(0,0,0,.7); }
+  #modalForm { border:1px solid var(--line); }
+  thead tr { background:transparent !important; border-bottom:1px solid var(--line); }
+  thead th { text-transform:uppercase; font-size:.68rem; letter-spacing:.08em; color:#7C8BAF !important; }
+  tbody tr:nth-child(even) { background:rgba(255,255,255,.025); }
+  input, select, textarea { color:#F4F7FF; }
+  input::placeholder { color:#6B7AA0; }
+  input[type=date] { color-scheme:dark; }
+  select option { background:#161D2F; }
+  input:focus, select:focus { outline:2px solid #14B8A6; outline-offset:1px; }
+  .dlg { animation:dlgFade .15s ease-out; } .dlg-box { animation:dlgPop .22s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes dlgFade { from { opacity:0 } to { opacity:1 } }
+  @keyframes dlgPop { from { opacity:0; transform:translateY(14px) scale(.94) } to { opacity:1; transform:none } }
+</style></style></style>
+</head>
+<body class="h-full bg-slate-100 text-slate-800 antialiased">
+
+<!-- LOGIN -->
+<div id="login" class="fixed inset-0 z-50 overflow-y-auto" style="background:radial-gradient(800px 500px at 12% 8%,rgba(20,184,166,.35),transparent),radial-gradient(700px 500px at 92% 92%,rgba(59,130,246,.38),transparent),#0B1020">
+  <div class="min-h-full grid md:grid-cols-2 items-center gap-10 p-6 md:p-14 max-w-6xl mx-auto">
+    <div>
+      <div id="loginLogo" class="mb-8"></div>
+      <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-white">A fazenda inteira <span style="background:linear-gradient(90deg,#5EEAD4,#7FB0FF);-webkit-background-clip:text;background-clip:text;color:transparent">num só painel.</span></h1>
+      <p class="mt-4 text-slate-500 max-w-md">Rebanho, ordenha, sanidade, pastagens e finanças com gráficos e alertas em tempo real.</p>
+      <div class="mt-8 grid grid-cols-3 gap-3 max-w-md text-center text-xs font-bold text-slate-600">
+        <div class="rounded-2xl p-3 border border-emerald-200 bg-emerald-50"><i class="fas fa-tint text-emerald-700 text-lg mb-1"></i><br>Produção</div>
+        <div class="rounded-2xl p-3 border border-blue-200 bg-blue-50"><i class="fas fa-chart-line text-blue-700 text-lg mb-1"></i><br>Gráficos</div>
+        <div class="rounded-2xl p-3 border border-amber-200 bg-amber-50"><i class="fas fa-bell text-amber-700 text-lg mb-1"></i><br>Alertas</div>
+      </div>
+      <svg viewBox="0 0 400 90" class="mt-8 w-full max-w-md" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#5EEAD4"/><stop offset="1" stop-color="#7FB0FF"/></linearGradient></defs><polyline points="0,70 50,55 100,62 150,35 200,45 250,20 300,32 350,12 400,22" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <form onsubmit="login(event)" class="w-full max-w-sm md:ml-auto rounded-3xl p-8 space-y-4 shadow-2xl" style="background:rgba(20,27,45,.78);backdrop-filter:blur(14px);border:1px solid #232E4A">
+      <h2 class="text-2xl font-extrabold text-white">Entrar</h2>
+      <label class="block text-sm font-bold text-slate-600">Usuário
+        <input id="lu" required autocomplete="username" placeholder="Seu usuário" class="mt-1 w-full px-3 py-3 bg-slate-100 border border-slate-300 rounded-xl font-medium">
+      </label>
+      <label class="block text-sm font-bold text-slate-600">Senha
+        <input id="lp" type="password" required autocomplete="current-password" placeholder="Sua senha" class="mt-1 w-full px-3 py-3 bg-slate-100 border border-slate-300 rounded-xl font-medium">
+      </label>
+      <div id="lerr" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl p-3 text-center font-semibold"></div>
+      <button class="w-full text-white font-bold py-3 rounded-xl shadow-lg hover:brightness-110 transition" style="background:linear-gradient(90deg,#0F9488,#3B82F6)"><i class="fas fa-sign-in-alt mr-2"></i>Entrar</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden h-full flex flex-col">
+  <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-4 md:px-6 shadow-sm shrink-0">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleMenu()" class="md:hidden p-2 text-slate-600" aria-label="Abrir menu"><i class="fas fa-bars text-xl"></i></button>
+      <div id="topLogo"></div>
+    </div>
+    <div class="flex items-center gap-3">
+      <input id="search" oninput="globalSearch(this.value)" placeholder="Buscar animal ou brinco..." class="hidden md:block w-64 pl-4 pr-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+      <div id="avatar" class="shrink-0"></div>
+      <button onclick="logout()" title="Sair" class="p-2 text-slate-400 hover:text-red-600"><i class="fas fa-power-off text-lg"></i></button>
+    </div>
+  </header>
+  <div class="flex flex-1 overflow-hidden relative">
+    <aside id="side" class="fixed md:static inset-y-16 md:inset-y-auto left-0 z-30 w-64 bg-ink text-slate-300 overflow-y-auto -translate-x-full md:translate-x-0 transition-transform">
+      <nav id="nav" class="p-4 space-y-1"></nav>
+    </aside>
+    <main id="view" class="flex-1 overflow-y-auto p-4 md:p-8"></main>
+  </div>
+</div>
+
+<!-- MODAL GENÉRICO (todos os cadastros usam este) -->
+<div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+  <form id="modalForm" onsubmit="saveForm(event)" class="bg-white rounded-3xl w-full max-w-lg p-6 shadow-2xl max-h-full overflow-y-auto">
+    <h3 id="modalTitle" class="text-xl font-extrabold text-slate-900 mb-4"></h3>
+    <div id="modalFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    <div class="flex justify-end gap-3 pt-5 mt-5 border-t border-slate-200">
+      <button type="button" onclick="closeModal()" class="px-5 py-2.5 bg-slate-100 text-slate-700 font-bold text-sm rounded-xl">Cancelar</button>
+      <button class="px-5 py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl">Salvar</button>
+    </div>
+  </form>
+</div>
+
+<script>
+/* ============ Utilitários ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const today = () => iso(new Date());
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const fmtDate = s => /^\d{4}-\d\d-\d\d$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('lactagest_files', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const idbDo = (mode, fn) => idb().then(d => new Promise((res, rej) => { const t = d.transaction('files', mode), q = fn(t.objectStore('files')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+const fileSave = (id, rec) => idbDo('readwrite', st => st.put(rec, id));
+const fileGet = id => idbDo('readonly', st => st.get(id));
+const fileDel = id => idbDo('readwrite', st => st.delete(id));
+async function openFile(fid) {
+  const w = window.open('', '_blank');
+  try {
+    const r = await fileGet(fid);
+    if (!r) throw 0;
+    const url = URL.createObjectURL(new Blob([r.data], { type: r.type }));
+    if (w) w.location = url; else { const a = document.createElement('a'); a.href = url; a.download = r.name; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (e) { if (w) w.close(); notify('Arquivo não encontrado neste navegador. Ele pode ter sido apagado ou estar em outro aparelho.'); }
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ============ Caixas de diálogo (no lugar de alert/confirm/prompt do navegador) ============ */
+const DLG = { info: ['circle-info', 'blue', 'Aviso'], success: ['circle-check', 'emerald', 'Tudo certo'], error: ['triangle-exclamation', 'red', 'Atenção'], warn: ['triangle-exclamation', 'amber', 'Atenção'], danger: ['trash-alt', 'red', 'Confirmar'] };
+function dialog({ kind = 'info', title, msg = '', ok = 'OK', cancel = null, input = null }) {
+  return new Promise(res => {
+    const [icon, c, t0] = DLG[kind], el = document.createElement('div');
+    el.className = 'dlg fixed inset-0 z-[100] flex items-center justify-center p-4';
+    el.innerHTML = `<div class="absolute inset-0 bg-black/65 backdrop-blur-sm"></div>
+      <div role="dialog" aria-modal="true" class="dlg-box relative w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl" style="background:#141B2D;border:1px solid #232E4A">
+        <div class="mx-auto mb-4 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl bg-${c}-100 text-${c}-700 border border-${c}-200"><i class="fas fa-${icon}"></i></div>
+        <h3 class="text-xl font-extrabold text-slate-900 mb-1">${esc(title || t0)}</h3>
+        <p class="text-sm text-slate-500 whitespace-pre-line">${esc(msg)}</p>
+        ${input ? `<input id="dlgIn" placeholder="${esc(input)}" autocomplete="off" class="mt-4 w-full px-3 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm font-medium text-center">` : ''}
+        <div class="flex gap-3 mt-6">${cancel ? `<button data-r="0" class="flex-1 px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-700 hover:bg-slate-200">${cancel}</button>` : ''}<button data-r="1" class="flex-1 px-4 py-2.5 rounded-xl font-bold text-sm text-white ${kind === 'danger' || kind === 'error' ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}">${ok}</button></div>
+      </div>`;
+    document.body.appendChild(el);
+    const inp = $('dlgIn'), no = () => done(input ? null : false), yes = () => done(input ? inp.value : true);
+    const key = e => { if (e.key === 'Escape') no(); else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') yes(); };
+    const done = v => { document.removeEventListener('keydown', key); el.remove(); res(v); };
+    document.addEventListener('keydown', key);
+    el.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.r === '1' ? yes() : no());
+    if (cancel) el.firstElementChild.onclick = no;
+    (inp || el.querySelector('button[data-r="1"]')).focus();
+  });
+}
+const notify = (msg, kind) => dialog({ msg, kind: kind || (/incorret|inválid|não foi|não encontr|já existe|curta|precisa|permita|grande demais|anexe/i.test(msg) ? 'error' : /atualizado|restaurado|redefinida/i.test(msg) ? 'success' : /segurança/i.test(msg) ? 'warn' : 'info') });
+const askConfirm = (msg, o = {}) => dialog({ kind: o.danger ? 'danger' : 'warn', msg, ok: 'Confirmar', cancel: 'Cancelar', ...o });
+const askText = (msg, placeholder, title) => dialog({ kind: 'info', title, msg, input: placeholder, ok: 'Continuar', cancel: 'Cancelar' });
+
+/* ============ Módulos (uma definição = tabela + formulário + exportação) ============ */
+const F = (k, l, o = {}) => ({ k, l, ...o });
+const CATS = ['Vaca em Lactação', 'Vaca Seca', 'Novilha', 'Bezerra', 'Touro'];
+const M = {
+  animais:   { t: 'Rebanho', i: 'paw', n: 'Novo animal', f: [F('brinco','Brinco',{req:1}), F('nome','Nome'), F('categoria','Categoria',{opts:CATS}), F('raca','Raça',{def:'Holandesa'}), F('nasc','Nascimento',{type:'date'}), F('status','Status',{opts:['Normal','Gestante','Em Inseminação']})] },
+  milk:      { t: 'Produção de Leite', i: 'tint', n: 'Registrar ordenha', f: [F('data','Data',{type:'date',req:1,def:today}), F('animalId','Animal',{ref:'animais'}), F('litros','Litros',{type:'number',req:1,unit:' L'}), F('turno','Turno',{opts:['Manhã','Tarde']})] },
+  quality:   { t: 'Qualidade (CCS/CBT)', i: 'vial', n: 'Registrar análise', f: [F('data','Data',{type:'date',req:1,def:today}), F('ccs','CCS (céls/ml)',{type:'number',req:1}), F('cbt','CBT (UFC/ml)',{type:'number',req:1}), F('comp','Gordura / Proteína',{def:'3,8% / 3,2%'})] },
+  repro:     { t: 'Reprodução', i: 'venus-mars', n: 'Novo evento', f: [F('data','Data',{type:'date',req:1,def:today}), F('animalId','Animal',{ref:'animais'}), F('evento','Evento',{opts:['Cio','Inseminação','Diagnóstico de gestação','Parto','Secagem']}), F('obs','Observações')] },
+  births:    { t: 'Nascimentos', i: 'baby', n: 'Registrar nascimento', f: [F('data','Data',{type:'date',req:1,def:today}), F('mae','Mãe',{ref:'animais'}), F('sexo','Sexo da cria',{opts:['Fêmea','Macho']}), F('peso','Peso',{type:'number',unit:' kg'}), F('brinco','Brinco da cria')] },
+  health:    { t: 'Sanidade e Vacinas', i: 'syringe', n: 'Registrar vacina', f: [F('data','Data',{type:'date',req:1,def:today}), F('animalId','Animal',{ref:'animais'}), F('nome','Medicamento / Vacina',{req:1}), F('proxima','Próxima dose',{type:'date'})] },
+  nutrition: { t: 'Nutrição e Tratos', i: 'seedling', n: 'Nova dieta', f: [F('lote','Lote / Categoria',{req:1}), F('ingredientes','Ingredientes'), F('qtd','Quantidade',{type:'number',unit:' kg/dia'})] },
+  pastures:  { t: 'Pastagens', i: 'map-marked-alt', n: 'Novo piquete', f: [F('nome','Piquete',{req:1}), F('tamanho','Tamanho',{type:'number',unit:' ha'}), F('capim','Capim'), F('status','Status',{opts:['Em Uso','Em Descanso','Em Reforma']})] },
+  machines:  { t: 'Maquinário e Frota', i: 'tractor', n: 'Nova máquina', f: [F('nome','Equipamento',{req:1}), F('horimetro','Horímetro / KM',{type:'number'}), F('rev','Última revisão',{type:'date'})] },
+  rain:      { t: 'Clima e Pluviometria', i: 'cloud-rain', n: 'Registrar chuva', f: [F('data','Data',{type:'date',req:1,def:today}), F('mm','Precipitação',{type:'number',req:1,unit:' mm'}), F('obs','Observações')] },
+  stock:     { t: 'Estoque e Insumos', i: 'boxes', n: 'Novo insumo', f: [F('produto','Produto',{req:1}), F('cat','Categoria',{opts:['Sanidade','Nutrição','Ordenha','Manutenção','Outros']}), F('qtd','Quantidade',{type:'number',req:1}), F('unidade','Unidade',{def:'Un'})] },
+  finance:   { t: 'Financeiro', i: 'wallet', n: 'Nova transação', f: [F('data','Data',{type:'date',req:1,def:today}), F('desc','Descrição',{req:1}), F('tipo','Tipo',{opts:['Receita','Despesa']}), F('valor','Valor',{type:'number',req:1,money:1}), F('nota','Nota (PDF)',{type:'file'})] },
+  tasks:     { t: 'Tarefas e Agenda', i: 'tasks', n: 'Nova tarefa', f: [F('data','Data limite',{type:'date',req:1,def:today}), F('desc','Descrição',{req:1}), F('resp','Responsável'), F('status','Status',{opts:['Pendente','Concluída']})] },
+  staff:     { t: 'Funcionários', i: 'users', n: 'Novo funcionário', f: [F('nome','Nome',{req:1}), F('cargo','Cargo'), F('tel','Telefone',{type:'tel'})] }
+};
+const NAV = [['dashboard','Visão Geral','chart-pie'], ...Object.entries(M).map(([k, m]) => [k, m.t, m.i]), ['alerts','Alertas','bell'], ['reports','Relatórios PDF','file-pdf'], ['settings','Configurações e Logo','cogs']];
+
+/* ============ Banco de dados (localStorage) ============ */
+const KEY = 'lactagest_v45', SESSION = 'lactagest_session';
+let db = { users: [], customLogo: '', ...Object.fromEntries(Object.keys(M).map(k => [k, []])) };
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { notify('Não foi possível salvar: armazenamento do navegador cheio.'); } }
+/* Senha guardada só como hash (nunca em texto puro). Proteção local, não substitui um servidor. */
+const hash = s => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+const passHash = (id, p) => hash(id + '|' + p);
+function ensureUsers() {
+  if (!Array.isArray(db.users) || !db.users.length) {
+    const old = db.pass || '1234';
+    db.users = [{ id: 'u-admin', user: 'admin', name: 'Administrador', role: 'admin', pass: passHash('u-admin', old), mustChange: old === '1234' }];
+  }
+  delete db.pass; save();
+}
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { db = { ...db, ...JSON.parse(raw) }; ensureUsers(); return; } } catch (e) { console.error(e); }
+  seed(); ensureUsers();
+}
+function seed() {
+  db.animais = [
+    { id:'a1', brinco:'BR-001', nome:'Bonita', categoria:'Vaca em Lactação', raca:'Holandesa', nasc:'2021-03-10', status:'Gestante' },
+    { id:'a2', brinco:'BR-002', nome:'Mimosa', categoria:'Vaca em Lactação', raca:'Jersey', nasc:'2020-05-15', status:'Normal' },
+    { id:'a3', brinco:'BR-003', nome:'Estrela', categoria:'Vaca Seca', raca:'Girolando', nasc:'2019-08-20', status:'Gestante' }
+  ];
+  for (let i = 6; i >= 0; i--) {
+    db.milk.push({ id:'m'+i+'a', data:addDays(-i), animalId:'a1', litros:26 + (i % 3) * 1.5, turno:'Manhã' });
+    db.milk.push({ id:'m'+i+'b', data:addDays(-i), animalId:'a2', litros:20 + (i % 2) * 2, turno:'Manhã' });
+  }
+  db.quality = [{ id:'q1', data:addDays(-10), ccs:180000, cbt:4000, comp:'3,8% / 3,2%' }];
+  db.repro = [{ id:'r1', data:addDays(-120), animalId:'a1', evento:'Inseminação', obs:'Sêmen Holandês' }];
+  db.births = [{ id:'b1', data:addDays(-60), mae:'a2', sexo:'Fêmea', peso:38, brinco:'BR-010' }];
+  db.health = [{ id:'h1', data:addDays(-150), animalId:'a1', nome:'Febre Aftosa', proxima:addDays(20) }];
+  db.nutrition = [{ id:'n1', lote:'Lote Alta Produção', ingredientes:'Silagem de milho + farelo de soja', qtd:18 }];
+  db.pastures = [{ id:'p1', nome:'Piquete 1', tamanho:2.5, capim:'Tifton 85', status:'Em Descanso' }];
+  db.machines = [{ id:'ma1', nome:'Trator Massey 4275', horimetro:1450, rev:addDays(-90) }];
+  db.rain = [{ id:'c1', data:addDays(-3), mm:35, obs:'Chuva forte à tarde' }];
+  db.stock = [{ id:'s1', produto:'Vacina Aftosa', cat:'Sanidade', qtd:4, unidade:'Doses' }];
+  db.finance = [{ id:'f1', data:addDays(-5), desc:'Venda de leite ao laticínio', tipo:'Receita', valor:14500 }];
+  db.tasks = [{ id:'t1', data:addDays(-2), desc:'Manutenção da ordenhadeira', resp:'João', status:'Pendente' }];
+  db.staff = [{ id:'e1', nome:'João da Silva', cargo:'Ordenhador', tel:'(11) 98888-7777' }];
+}
+
+/* ============ Login (sessão termina ao fechar a aba) ============ */
+let me = null;
+const avatarHtml = (u, n) => `<span class="inline-flex items-center justify-center shrink-0 rounded-full overflow-hidden bg-emerald-100 text-emerald-700 border-2 border-emerald-500 font-bold" style="width:${n}px;height:${n}px;font-size:${Math.round(n / 3)}px">${u.photo ? `<img src="${u.photo}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc((u.name || u.user).slice(0, 2).toUpperCase())}</span>`;
+function setAvatar() { $('avatar').innerHTML = avatarHtml(me, 40); $('avatar').title = me.name; }
+function resizePhoto(file, cb) {
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const n = 192, k = Math.max(n / img.width, n / img.height), c = document.createElement('canvas');
+      c.width = c.height = n;
+      c.getContext('2d').drawImage(img, (n - img.width * k) / 2, (n - img.height * k) / 2, img.width * k, img.height * k);
+      cb(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => notify('Não foi possível ler essa imagem. Use JPG, PNG ou WEBP.');
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function setPhoto(id, ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  if (me.role !== 'admin' && id !== me.id) return;
+  resizePhoto(file, d => { db.users.find(x => x.id === id).photo = d; save(); if (id === me.id) setAvatar(); show('settings'); });
+}
+function removePhoto(id) {
+  if (me.role !== 'admin' && id !== me.id) return;
+  delete db.users.find(x => x.id === id).photo; save(); if (id === me.id) setAvatar(); show('settings');
+}
+function login(e) {
+  e.preventDefault();
+  const u = $('lu').value.trim().toLowerCase(), p = $('lp').value;
+  const x = db.users.find(x => x.user.toLowerCase() === u);
+  if (x && x.pass === passHash(x.id, p)) { sessionStorage.setItem(SESSION, x.id); enter(x.id); }
+  else { const r = $('lerr'); r.textContent = 'Usuário ou senha incorretos.'; r.classList.remove('hidden'); $('lp').value = ''; }
+}
+function enter(id) {
+  me = db.users.find(x => x.id === id);
+  if (!me) { sessionStorage.removeItem(SESSION); return; }
+  $('lerr').classList.add('hidden');
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  setAvatar();
+  $('nav').innerHTML = NAV.map(([k, l, i]) => `<button data-tab="${k}" onclick="show('${k}')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold hover:bg-slate-800 hover:text-white transition"><i class="fas fa-${i} w-5 text-center"></i>${l}</button>`).join('');
+  logos(); show(me.mustChange ? 'settings' : 'dashboard');
+  if (me.mustChange) notify('Por segurança, defina agora uma nova senha em "Meu acesso".');
+}
+function logout() {
+  sessionStorage.removeItem(SESSION); me = null; $('lu').value = ''; $('lp').value = '';
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+}
+const toggleMenu = () => $('side').classList.toggle('-translate-x-full');
+
+/* ============ Logo ============ */
+const logoHtml = h => db.customLogo ? `<img src="${db.customLogo}" alt="Logo" style="max-height:${h}px;max-width:220px;object-fit:contain">` : `<span class="logo-fallback"><i class="fas fa-leaf"></i>LACTAGEST</span>`;
+function logos() { $('loginLogo').innerHTML = logoHtml(80); $('topLogo').innerHTML = logoHtml(44); }
+function pickLogo(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      db.customLogo = c.toDataURL('image/png'); save(); logos(); show('settings');
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function removeLogo() { db.customLogo = ''; save(); logos(); show('settings'); }
+
+/* ============ Navegação e telas ============ */
+let tab = 'dashboard', searchTerm = '', charts = [];
+function show(t) {
+  tab = t; charts.forEach(c => c.destroy()); charts = [];
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const on = b.dataset.tab === t;
+    b.classList.toggle('bg-emerald-600', on); b.classList.toggle('text-white', on);
+  });
+  $('view').innerHTML = M[t] ? tableView(t) : ({ dashboard, alerts: alertsView, reports: reportsView, settings: settingsView })[t]();
+  if (t === 'dashboard') drawCharts();
+  $('side').classList.add('-translate-x-full'); $('view').scrollTop = 0;
+}
+const head = (title, extra = '') => `<div class="flex flex-wrap items-center justify-between gap-3 mb-6"><h1 class="text-2xl font-extrabold text-slate-900">${title}</h1>${extra}</div>`;
+const card = 'bg-white rounded-2xl border border-slate-200 shadow-sm';
+
+/* Tabela genérica */
+const BADGES = { Gestante:'purple', 'Em Inseminação':'amber', Receita:'emerald', Despesa:'red', Pendente:'amber', Concluída:'emerald', Normal:'slate' };
+function cell(f, r) {
+  const v = r[f.k];
+  if (f.ref) { const a = db[f.ref].find(x => x.id === v); return a ? esc(a.brinco) : '<span class="text-slate-400">Removido</span>'; }
+  if (f.type === 'file') return v ? `<button onclick="openFile('${v}')" title="${esc(r[f.k + 'Nome'])}" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-red-100 text-red-700 border border-red-200 hover:brightness-125"><i class="fas fa-file-pdf"></i>Ver</button>` : '<span class="text-slate-400">–</span>';
+  if (f.type === 'date') return fmtDate(v);
+  if (f.money) return 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+  if (f.type === 'number') return Number(v).toLocaleString('pt-BR') + (f.unit || '');
+  if (['status', 'tipo'].includes(f.k)) { const c = BADGES[v] || 'emerald'; return `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-${c}-100 text-${c}-700">${esc(v)}</span>`; }
+  return esc(v) || '-';
+}
+function tableView(k) {
+  const m = M[k];
+  let rows = db[k];
+  if (k === 'animais' && searchTerm) rows = rows.filter(r => Object.values(r).join(' ').toLowerCase().includes(searchTerm));
+  const body = rows.map(r => `<tr class="hover:bg-slate-50">${m.f.map(f => `<td class="p-4">${cell(f, r)}</td>`).join('')}
+    <td class="p-4 text-right whitespace-nowrap">
+      <button onclick="openForm('${k}','${r.id}')" title="Editar" class="text-slate-400 hover:text-emerald-600 mr-3"><i class="fas fa-pen"></i></button>
+      <button onclick="del('${k}','${r.id}')" title="Excluir" class="text-slate-400 hover:text-red-600"><i class="fas fa-trash-alt"></i></button></td></tr>`).join('');
+  return head(m.t, `<button onclick="openForm('${k}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl shadow transition"><i class="fas fa-plus mr-2"></i>${m.n}</button>`) +
+    `<div class="${card} overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">${m.f.map(f => `<th class="p-4">${f.l}</th>`).join('')}<th class="p-4 text-right">Ações</th></tr></thead>
+    <tbody class="divide-y divide-slate-200">${body || `<tr><td colspan="${m.f.length + 1}" class="p-8 text-center text-slate-400">Nada cadastrado ainda. Use o botão acima para adicionar.</td></tr>`}</tbody></table></div>`;
+}
+function globalSearch(q) { searchTerm = q.trim().toLowerCase(); show('animais'); }
+
+/* Formulário genérico (novo e edição) */
+let editing = { k: null, id: null };
+function fieldInput(f, v, row) {
+  const base = `id="f_${f.k}" ${f.req ? 'required' : ''} class="mt-1 w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium"`;
+  if (f.type === 'file') return `<input type="file" accept="application/pdf,.pdf" ${base}>` + (v ? `<div class="mt-2 text-xs text-slate-500 flex flex-wrap items-center gap-3"><span><i class="fas fa-file-pdf text-red-700 mr-1"></i>${esc(row[f.k + 'Nome'])}</span><label class="cursor-pointer"><input type="checkbox" id="rm_${f.k}" class="mr-1">remover arquivo</label></div>` : '');
+  if (f.ref) return `<select ${base}>${db[f.ref].map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(a.brinco)}${a.nome ? ' (' + esc(a.nome) + ')' : ''}</option>`).join('')}</select>`;
+  if (f.opts) return `<select ${base}>${f.opts.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select>`;
+  return `<input type="${f.type || 'text'}" ${f.type === 'number' ? 'step="any"' : ''} ${base} value="${esc(v)}">`;
+}
+function openForm(k, id = null) {
+  const m = M[k], row = id ? db[k].find(x => x.id === id) : null;
+  editing = { k, id };
+  $('modalTitle').textContent = (row ? 'Editar – ' : '') + m.t;
+  $('modalFields').innerHTML = m.f.map(f => {
+    const v = row ? row[f.k] : (typeof f.def === 'function' ? f.def() : f.def ?? '');
+    return `<label class="block text-xs font-bold text-slate-700 ${f.type === 'file' ? 'sm:col-span-2' : ''}">${f.l}${fieldInput(f, v, row)}</label>`;
+  }).join('');
+  $('modal').classList.remove('hidden');
+}
+const closeModal = () => $('modal').classList.add('hidden');
+async function saveForm(e) {
+  e.preventDefault();
+  const { k, id } = editing, o = {}, old = id ? db[k].find(x => x.id === id) : null;
+  try {
+    for (const f of M[k].f) {
+      if (f.type === 'file') {
+        const file = $('f_' + f.k).files[0], prev = old ? old[f.k] : '', rm = $('rm_' + f.k);
+        if (file) {
+          if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return notify('Anexe um arquivo PDF.');
+          if (file.size > 15 * 1024 * 1024) return notify('O PDF é grande demais (máximo 15 MB).');
+          const fid = uid() + uid();
+          await fileSave(fid, { data: await file.arrayBuffer(), type: 'application/pdf', name: file.name });
+          if (prev) await fileDel(prev);
+          o[f.k] = fid; o[f.k + 'Nome'] = file.name;
+        } else if (prev && rm && rm.checked) { await fileDel(prev); o[f.k] = ''; o[f.k + 'Nome'] = ''; }
+        else { o[f.k] = prev || ''; o[f.k + 'Nome'] = prev ? old[f.k + 'Nome'] : ''; }
+        continue;
+      }
+      const v = $('f_' + f.k).value; o[f.k] = f.type === 'number' ? (parseFloat(v) || 0) : v.trim();
+    }
+  } catch (err) { return notify('Não foi possível guardar o arquivo neste navegador.'); }
+  if (old) Object.assign(old, o); else db[k].push({ id: uid(), ...o });
+  save(); closeModal(); show(tab);
+}
+async function del(k, id) {
+  if (!await askConfirm('Esta ação não pode ser desfeita.', { danger: true, title: 'Excluir este registro?', ok: 'Excluir' })) return;
+  const r = db[k].find(x => x.id === id);
+  M[k].f.filter(f => f.type === 'file').forEach(f => { if (r && r[f.k]) fileDel(r[f.k]).catch(() => {}); });
+  db[k] = db[k].filter(x => x.id !== id); save(); show(tab);
+}
+
+/* Dashboard */
+const num = v => Number(String(v).replace(/\D/g, '')) || 0;
+function getAlerts() {
+  const out = [], t = today(), limite = addDays(30);
+  db.health.forEach(h => { if (h.proxima && h.proxima <= limite) { const a = db.animais.find(x => x.id === h.animalId); out.push({ c: h.proxima < t ? 'red' : 'amber', m: `${esc(h.nome)} ${h.proxima < t ? 'venceu' : 'vence'} em ${fmtDate(h.proxima)} (${a ? esc(a.brinco) : 'animal removido'}).` }); } });
+  db.tasks.forEach(x => { if (x.status === 'Pendente' && x.data < t) out.push({ c: 'red', m: `Tarefa atrasada desde ${fmtDate(x.data)}: ${esc(x.desc)}.` }); });
+  db.stock.forEach(s => { if (Number(s.qtd) <= 5) out.push({ c: 'amber', m: `Estoque baixo: ${esc(s.produto)} (${s.qtd} ${esc(s.unidade)}).` }); });
+  db.quality.forEach(q => { if (num(q.ccs) > 500000) out.push({ c: 'red', m: `CCS acima de 500 mil em ${fmtDate(q.data)}.` }); });
+  return out;
+}
+const money = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+const lastDays = n => [...Array(n)].map((_, i) => addDays(i - n + 1));
+const sumBy = (arr, f, v) => arr.filter(f).reduce((s, x) => s + Number(x[v]), 0);
+function dashboard() {
+  const t = today(), prod = sumBy(db.milk, p => p.data === t, 'litros');
+  const vacas = db.animais.filter(a => a.categoria === 'Vaca em Lactação').length;
+  const rec = sumBy(db.finance, f => f.tipo === 'Receita', 'valor'), des = sumBy(db.finance, f => f.tipo === 'Despesa', 'valor');
+  const q = [...db.quality].sort((a, b) => b.data.localeCompare(a.data))[0];
+  const kpi = (tb, icon, c, label, val, sub) => `<div onclick="show('${tb}')" class="rounded-2xl p-4 cursor-pointer transition hover:-translate-y-0.5 border border-${c}-200 bg-${c}-100"><div class="flex items-center justify-between"><div class="text-xs font-bold text-${c}-700">${label}</div><div class="w-9 h-9 rounded-xl bg-${c}-600 text-white flex items-center justify-center"><i class="fas fa-${icon}"></i></div></div><div class="text-2xl font-extrabold text-slate-900 mt-2">${val}</div><div class="text-xs text-slate-500">${sub}</div></div>`;
+  const panel = (title, inner) => `<div class="${card} p-5"><h3 class="font-bold mb-3">${title}</h3>${inner}</div>`;
+  const chart = id => `<div style="height:230px"><canvas id="${id}"></canvas></div>`;
+  const list = (items, empty) => `<ul>${items.length ? items.map(i => `<li class="py-2 text-sm border-b border-slate-200 last:border-0">${i}</li>`).join('') : `<li class="text-sm text-slate-500">${empty}</li>`}</ul>`;
+  const prox = db.health.filter(h => h.proxima).sort((a, b) => a.proxima.localeCompare(b.proxima)).slice(0, 5).map(h => { const a = db.animais.find(x => x.id === h.animalId); return `<b>${esc(h.nome)}</b> · ${a ? esc(a.brinco) : '—'}<span class="float-right text-slate-500">${fmtDate(h.proxima)}</span>`; });
+  const pend = db.tasks.filter(x => x.status === 'Pendente').sort((a, b) => a.data.localeCompare(b.data)).slice(0, 5).map(x => `<b>${esc(x.desc)}</b><span class="float-right text-slate-500">${fmtDate(x.data)}</span>`);
+  const al = getAlerts().slice(0, 5).map(x => `<span class="text-${x.c}-700">●</span> ${x.m}`);
+  return head('Olá, ' + esc((me.name || me.user).split(' ')[0]), `<span class="text-sm font-semibold text-slate-600 bg-white px-4 py-2 rounded-xl border border-slate-200">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>`) +
+    `<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+      ${kpi('animais', 'paw', 'emerald', 'Animais', db.animais.length, vacas + ' em lactação')}
+      ${kpi('milk', 'tint', 'blue', 'Produção hoje', prod.toFixed(1) + ' L', vacas ? (prod / vacas).toFixed(1) + ' L por vaca' : 'sem vacas em lactação')}
+      ${kpi('repro', 'venus-mars', 'purple', 'Gestantes', db.animais.filter(a => a.status === 'Gestante').length, db.births.length + ' nascimentos')}
+      ${kpi('alerts', 'bell', 'amber', 'Alertas ativos', getAlerts().length, 'vacinas, tarefas e estoque')}
+      ${kpi('finance', 'wallet', rec - des >= 0 ? 'emerald' : 'red', 'Saldo', money(rec - des), 'receitas ' + money(rec))}
+      ${kpi('quality', 'vial', 'blue', 'CCS recente', q ? Number(q.ccs).toLocaleString('pt-BR') : '–', q ? 'CBT ' + Number(q.cbt).toLocaleString('pt-BR') : 'sem análises')}
+      ${kpi('tasks', 'tasks', 'amber', 'Tarefas pendentes', db.tasks.filter(x => x.status === 'Pendente').length, db.staff.length + ' funcionários')}
+      ${kpi('pastures', 'map-marked-alt', 'purple', 'Pastagens', sumBy(db.pastures, () => 1, 'tamanho').toFixed(1) + ' ha', db.pastures.filter(x => x.status === 'Em Uso').length + ' piquetes em uso')}
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4"><div class="lg:col-span-2">${panel('Produção de leite · 14 dias (L)', chart('cProd'))}</div>${panel('Rebanho por categoria', chart('cCat'))}</div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">${panel('Receitas x despesas · 6 meses', chart('cFin'))}${panel('Maiores produtoras · 7 dias (L)', chart('cTop'))}${panel('Chuva · 14 dias (mm)', chart('cRain'))}</div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">${panel('Próximas vacinas', list(prox, 'Nenhuma vacina agendada.'))}${panel('Tarefas pendentes', list(pend, 'Sem tarefas pendentes.'))}${panel('Alertas', list(al, 'Tudo em dia.'))}</div>`;
+}
+function drawCharts() {
+  Chart.defaults.color = '#98A6C7'; Chart.defaults.borderColor = '#232E4A';
+  const opt = (extra = {}) => ({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, ...extra });
+  const mk = (id, cfg) => charts.push(new Chart($(id), cfg));
+  const d14 = lastDays(14), lbl = d => fmtDate(d).slice(0, 5);
+  mk('cProd', { type: 'line', data: { labels: d14.map(lbl), datasets: [{ data: d14.map(d => sumBy(db.milk, p => p.data === d, 'litros')), borderColor: '#2DD4BF', backgroundColor: 'rgba(45,212,191,.18)', fill: true, tension: .35, pointRadius: 2 }] }, options: opt() });
+  const cats = {}; db.animais.forEach(a => cats[a.categoria] = (cats[a.categoria] || 0) + 1);
+  mk('cCat', { type: 'doughnut', data: { labels: Object.keys(cats), datasets: [{ data: Object.values(cats), borderWidth: 0, backgroundColor: ['#14B8A6', '#3B82F6', '#FBBF24', '#8B5CF6', '#EF4444'] }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } } });
+  const now = new Date(), meses = [...Array(6)].map((_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
+  const tot = (m, tipo) => sumBy(db.finance, f => f.tipo === tipo && f.data.slice(0, 7) === iso(m).slice(0, 7), 'valor');
+  mk('cFin', { type: 'bar', data: { labels: meses.map(m => m.toLocaleDateString('pt-BR', { month: 'short' })), datasets: [{ label: 'Receitas', data: meses.map(m => tot(m, 'Receita')), backgroundColor: '#14B8A6', borderRadius: 6 }, { label: 'Despesas', data: meses.map(m => tot(m, 'Despesa')), backgroundColor: '#F87171', borderRadius: 6 }] }, options: opt({ plugins: { legend: { display: true, labels: { boxWidth: 10 } } } }) });
+  const d7 = lastDays(7), top = db.animais.map(a => ({ n: a.brinco, v: sumBy(db.milk, p => p.animalId === a.id && d7.includes(p.data), 'litros') })).sort((a, b) => b.v - a.v).slice(0, 6);
+  mk('cTop', { type: 'bar', data: { labels: top.map(x => x.n), datasets: [{ data: top.map(x => x.v), backgroundColor: '#3B82F6', borderRadius: 6 }] }, options: opt({ indexAxis: 'y' }) });
+  mk('cRain', { type: 'bar', data: { labels: d14.map(lbl), datasets: [{ data: d14.map(d => sumBy(db.rain, r => r.data === d, 'mm')), backgroundColor: '#8B5CF6', borderRadius: 4 }] }, options: opt() });
+}
+
+/* Alertas (calculados a partir dos dados) */
+function alertsView() {
+  const a = getAlerts();
+  return head('Alertas') + `<div class="${card} p-5 space-y-3">${a.map(x => `<div class="p-4 rounded-xl border text-sm font-semibold bg-${x.c}-50 border-${x.c}-200 text-${x.c}-900"><i class="fas fa-exclamation-triangle mr-2"></i>${x.m}</div>`).join('') || '<p class="text-slate-500">Tudo em dia: nenhum alerta no momento.</p>'}</div>`;
+}
+
+/* Relatórios (imprimir / salvar como PDF) */
+const EXTRAS = [
+  ['resumo', 'chart-pie', 'Resumo geral da fazenda', 'Principais indicadores de rebanho, produção e finanças.'],
+  ['balanco', 'scale-balanced', 'Balanço financeiro mensal', 'Receitas, despesas e saldo mês a mês.'],
+  ['prodAnimal', 'tint', 'Produção por animal', 'Total, ordenhas e média de cada animal.'],
+  ['categorias', 'paw', 'Rebanho por categoria', 'Quantidade de animais por categoria e status.'],
+  ['vacinas', 'syringe', 'Calendário de vacinas', 'Próximas doses e vacinas vencidas.'],
+  ['alertas', 'bell', 'Alertas atuais', 'Pendências e avisos do momento.']
+];
+const isDated = k => M[k] ? M[k].f.some(f => f.k === 'data') : ['balanco', 'prodAnimal'].includes(k);
+function reportsView() {
+  const item = (k, icon, title, desc) => `<div class="${card} p-4 flex flex-col justify-between"><div class="flex items-start gap-3"><div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center"><i class="fas fa-${icon}"></i></div><div><h3 class="font-bold leading-tight">${title}</h3><p class="text-xs text-slate-500 mt-1">${desc}</p></div></div><button onclick="printReport('${k}')" class="mt-4 w-full text-sm font-bold py-2 rounded-xl bg-ink text-white hover:bg-emerald-600 transition"><i class="fas fa-print mr-2"></i>Gerar PDF</button></div>`;
+  const grid = c => `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-8">${c}</div>`;
+  const inp = 'px-3 py-2 bg-slate-100 border border-slate-300 rounded-xl text-sm font-medium';
+  return head('Relatórios') +
+    `<div class="${card} p-4 mb-6 flex flex-wrap items-end gap-4"><div><div class="text-xs font-bold text-slate-600 mb-1">Período (opcional)</div><div class="flex items-center gap-2"><input id="rp_from" type="date" class="${inp}"><span class="text-slate-500">até</span><input id="rp_to" type="date" class="${inp}"><button onclick="$('rp_from').value='';$('rp_to').value=''" class="text-xs font-bold text-slate-500 hover:text-white px-2">limpar</button></div></div><p class="text-xs text-slate-500 flex-1 min-w-[220px]">O período vale para relatórios que têm data (ordenhas, financeiro, vacinas aplicadas, chuva etc.). Na janela de impressão, escolha <b>Salvar como PDF</b>.</p></div>` +
+    `<h2 class="font-bold text-slate-600 mb-3">Resumos e análises</h2>` + grid(EXTRAS.map(e => item(...e)).join('')) +
+    `<h2 class="font-bold text-slate-600 mb-3">Listagens por módulo</h2>` + grid(Object.entries(M).map(([k, m]) => item(k, m.i, m.t, isDated(k) ? 'Lista completa, filtrável por período.' : 'Lista completa com totais.')).join(''));
+}
+const plain = (f, r) => {
+  const v = r[f.k];
+  if (f.ref) { const a = db[f.ref].find(x => x.id === v); return a ? a.brinco : 'Removido'; }
+  if (f.type === 'file') return v ? (r[f.k + 'Nome'] || 'Anexado') : '-';
+  if (f.type === 'date') return fmtDate(v);
+  if (f.money) return money(v);
+  if (f.type === 'number') return Number(v).toLocaleString('pt-BR') + (f.unit || '');
+  return v || '-';
+};
+const dec = h => { const t = document.createElement('textarea'); t.innerHTML = h; return t.value; };
+const nf = x => Number(x).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+function buildReport(k, R) {
+  const inR = d => (!R.from || d >= R.from) && (!R.to || d <= R.to), t = today();
+  const animal = id => { const a = db.animais.find(x => x.id === id); return a ? a.brinco + (a.nome ? ' (' + a.nome + ')' : '') : 'Removido'; };
+  if (k === 'resumo') {
+    const d7 = lastDays(7), prod7 = sumBy(db.milk, p => d7.includes(p.data), 'litros'), rec = sumBy(db.finance, f => f.tipo === 'Receita', 'valor'), des = sumBy(db.finance, f => f.tipo === 'Despesa', 'valor');
+    return ['Resumo geral da fazenda', ['Indicador', 'Valor'], [
+      ['Total de animais', db.animais.length], ['Vacas em lactação', db.animais.filter(a => a.categoria === 'Vaca em Lactação').length], ['Animais gestantes', db.animais.filter(a => a.status === 'Gestante').length],
+      ['Produção hoje', nf(sumBy(db.milk, p => p.data === t, 'litros')) + ' L'], ['Produção nos últimos 7 dias', nf(prod7) + ' L'], ['Média diária (7 dias)', nf(prod7 / 7) + ' L'],
+      ['Receitas', money(rec)], ['Despesas', money(des)], ['Saldo', money(rec - des)], ['Tarefas pendentes', db.tasks.filter(x => x.status === 'Pendente').length],
+      ['Alertas ativos', getAlerts().length], ['Funcionários', db.staff.length], ['Área de pastagens', nf(sumBy(db.pastures, () => 1, 'tamanho')) + ' ha']], []];
+  }
+  if (k === 'balanco') {
+    const mm = {}; db.finance.filter(f => inR(f.data)).forEach(f => { const m = f.data.slice(0, 7); mm[m] = mm[m] || { r: 0, d: 0 }; mm[m][f.tipo === 'Receita' ? 'r' : 'd'] += Number(f.valor); });
+    const ks = Object.keys(mm).sort(), rec = ks.reduce((s, m) => s + mm[m].r, 0), des = ks.reduce((s, m) => s + mm[m].d, 0);
+    return ['Balanço financeiro mensal', ['Mês', 'Receitas', 'Despesas', 'Saldo'], [...ks.map(m => [m.split('-').reverse().join('/'), money(mm[m].r), money(mm[m].d), money(mm[m].r - mm[m].d)]), ['TOTAL', money(rec), money(des), money(rec - des)]], [['Receitas', money(rec)], ['Despesas', money(des)], ['Saldo', money(rec - des)]]];
+  }
+  if (k === 'prodAnimal') {
+    const rows = db.animais.map(a => { const l = db.milk.filter(p => p.animalId === a.id && inR(p.data)), tot = l.reduce((s, p) => s + Number(p.litros), 0); return { a, n: l.length, tot }; }).sort((x, y) => y.tot - x.tot);
+    return ['Produção por animal', ['Animal', 'Categoria', 'Ordenhas', 'Total (L)', 'Média por ordenha (L)'], rows.map(x => [animal(x.a.id), x.a.categoria, x.n, nf(x.tot), x.n ? nf(x.tot / x.n) : '-']), [['Total produzido', nf(rows.reduce((s, x) => s + x.tot, 0)) + ' L']]];
+  }
+  if (k === 'categorias') {
+    const cnt = key => db.animais.reduce((o, a) => (o[a[key]] = (o[a[key]] || 0) + 1, o), {}), tot = db.animais.length || 1;
+    return ['Rebanho por categoria', ['Grupo', 'Quantidade', '% do rebanho'], [...Object.entries(cnt('categoria')).map(([c, n]) => ['Categoria: ' + c, n, nf(n * 100 / tot) + '%']), ...Object.entries(cnt('status')).map(([c, n]) => ['Status: ' + c, n, nf(n * 100 / tot) + '%'])], [['Total de animais', db.animais.length]]];
+  }
+  if (k === 'vacinas') {
+    const lim = addDays(30), list = db.health.filter(h => h.proxima).sort((a, b) => a.proxima.localeCompare(b.proxima)), sit = h => h.proxima < t ? 'Vencida' : h.proxima <= lim ? 'Vence em breve' : 'Em dia';
+    return ['Calendário de vacinas', ['Animal', 'Vacina / medicamento', 'Última dose', 'Próxima dose', 'Situação'], list.map(h => [animal(h.animalId), h.nome, fmtDate(h.data), fmtDate(h.proxima), sit(h)]), [['Vencidas', list.filter(h => sit(h) === 'Vencida').length], ['Vencem em 30 dias', list.filter(h => sit(h) === 'Vence em breve').length]]];
+  }
+  if (k === 'alertas') { const a = getAlerts(); return ['Alertas atuais', ['Nível', 'Descrição'], a.map(x => [x.c === 'red' ? 'Urgente' : 'Atenção', dec(x.m)]), [['Total de alertas', a.length]]]; }
+  const m = M[k], dated = isDated(k);
+  let data = db[k].filter(r => !dated || inR(r.data));
+  if (dated) data = [...data].sort((a, b) => b.data.localeCompare(a.data));
+  const chips = [['Registros', data.length]], sum = v => sumBy(data, () => 1, v);
+  if (k === 'milk') chips.push(['Total', nf(sum('litros')) + ' L'], ['Média por registro', nf(data.length ? sum('litros') / data.length : 0) + ' L']);
+  if (k === 'rain') chips.push(['Total', nf(sum('mm')) + ' mm'], ['Dias com chuva', new Set(data.map(r => r.data)).size]);
+  if (k === 'finance') { const r = sumBy(data, f => f.tipo === 'Receita', 'valor'), d = sumBy(data, f => f.tipo === 'Despesa', 'valor'); chips.push(['Receitas', money(r)], ['Despesas', money(d)], ['Saldo', money(r - d)]); }
+  if (k === 'pastures') chips.push(['Área total', nf(sum('tamanho')) + ' ha']);
+  if (k === 'nutrition') chips.push(['Total diário', nf(sum('qtd')) + ' kg']);
+  if (k === 'animais') chips.push(['Gestantes', data.filter(a => a.status === 'Gestante').length]);
+  return [m.t, m.f.map(f => f.l), data.map(r => m.f.map(f => plain(f, r))), chips];
+}
+function printReport(k) {
+  const R = { from: ($('rp_from') || {}).value || '', to: ($('rp_to') || {}).value || '' };
+  const [title, heads, rows, chips] = buildReport(k, R);
+  const sub = isDated(k) ? ((R.from || R.to) ? 'Período: ' + (R.from ? fmtDate(R.from) : 'início') + ' a ' + (R.to ? fmtDate(R.to) : 'hoje') : 'Todos os períodos') : 'Situação atual';
+  const w = window.open('', '_blank');
+  if (!w) return notify('Permita pop-ups para gerar o relatório.');
+  const logo = db.customLogo ? `<img src="${db.customLogo}" style="max-height:46px;max-width:160px;object-fit:contain">` : '<div class="wm">LACTAGEST</div>';
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${esc(title)}</title><style>
+    @page{size:A4;margin:14mm 12mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{font-family:Arial,Helvetica,sans-serif;color:#1b2433;font-size:12px;margin:0}
+    header{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:3px solid #0F9488;margin-bottom:14px}
+    h1{margin:0;font-size:22px;color:#0B1020} .sub{color:#5b6b85;font-size:11px;margin-top:3px} .wm{font-weight:800;letter-spacing:.12em;font-size:18px;color:#0F766E}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px} .chip{border:1px solid #cfe3e0;background:#effaf8;border-radius:8px;padding:7px 12px}
+    .chip b{display:block;font-size:15px;color:#0F766E} .chip span{font-size:10px;color:#5b6b85;text-transform:uppercase;letter-spacing:.04em}
+    table{width:100%;border-collapse:collapse} th{background:#0B1020;color:#fff;text-align:left;padding:7px 8px;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+    td{padding:6px 8px;border-bottom:1px solid #e3e8ef} tr:nth-child(even) td{background:#f6f9fb} tr{page-break-inside:avoid} thead{display:table-header-group}
+    .empty{padding:24px;text-align:center;color:#7a879b} footer{margin-top:14px;font-size:10px;color:#7a879b;display:flex;justify-content:space-between}
+  </style></head><body onload="print()">
+    <header><div><h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div></div>${logo}</header>
+    <div class="chips">${chips.map(c => `<div class="chip"><b>${esc(c[1])}</b><span>${esc(c[0])}</span></div>`).join('')}</div>
+    <table><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td class="empty" colspan="${heads.length}">Nenhum registro para este relatório.</td></tr>`}</tbody></table>
+    <footer><span>Gerado em ${new Date().toLocaleString('pt-BR')} por ${esc(me.name || me.user)}</span><span>Lactagest</span></footer></body></html>`);
+  w.document.close();
+}
+
+/* Configurações, exportação e backup */
+function settingsView() {
+  const btn = 'text-sm font-bold px-4 py-2.5 rounded-xl transition';
+  const inp = 'mt-1 w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium';
+  const lab = 'block text-xs font-bold text-slate-700';
+  const access = `<div><h3 class="font-bold text-lg mb-1">Meu acesso</h3><p class="text-sm text-slate-500 mb-3">Mude seu nome, usuário de login ou senha. Para salvar, confirme com a senha atual.</p>
+    <div class="flex items-center gap-4 mb-4">${avatarHtml(me, 64)}<div class="flex flex-wrap gap-2"><label class="${btn} bg-slate-100 text-slate-700 cursor-pointer hover:bg-slate-200"><i class="fas fa-camera mr-2"></i>Trocar foto<input type="file" accept="image/*" onchange="setPhoto('${me.id}',event)" class="hidden"></label>${me.photo ? `<button type="button" onclick="removePhoto('${me.id}')" class="${btn} bg-red-50 text-red-600 border border-red-200">Remover foto</button>` : ''}</div></div>
+    <form onsubmit="saveMyAccess(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+      <label class="${lab}">Nome<input id="sa_name" required value="${esc(me.name)}" class="${inp}"></label>
+      <label class="${lab}">Usuário de login<input id="sa_user" required autocomplete="username" value="${esc(me.user)}" class="${inp}"></label>
+      <label class="${lab}">Senha atual<input id="sa_cur" type="password" required autocomplete="current-password" class="${inp}"></label>
+      <label class="${lab}">Nova senha<input id="sa_new" type="password" autocomplete="new-password" placeholder="Deixe vazio para manter" class="${inp}"></label>
+      <label class="${lab}">Confirmar nova senha<input id="sa_conf" type="password" autocomplete="new-password" class="${inp}"></label>
+      <div class="sm:col-span-2"><button class="${btn} bg-emerald-600 text-white hover:bg-emerald-500">Salvar meu acesso</button></div></form></div>`;
+  if (me.role !== 'admin') return head('Configurações') + `<div class="${card} p-6">${access}</div>`;
+  const rows = db.users.map(u => `<tr class="hover:bg-slate-50"><td class="p-3 font-semibold"><span class="inline-flex items-center gap-2">${avatarHtml(u, 32)}${esc(u.name)}</span></td><td class="p-3">${esc(u.user)}</td><td class="p-3">${u.role === 'admin' ? 'Administrador' : 'Operador'}</td>
+    <td class="p-3 text-right whitespace-nowrap"><label title="Trocar foto" class="text-slate-500 hover:text-emerald-600 mr-3 text-xs font-bold cursor-pointer"><i class="fas fa-camera mr-1"></i>Foto<input type="file" accept="image/*" onchange="setPhoto('${u.id}',event)" class="hidden"></label><button onclick="cardFor('${u.id}')" class="text-slate-500 hover:text-emerald-600 mr-3 text-xs font-bold"><i class="fas fa-id-card mr-1"></i>Cartão</button><button onclick="resetPass('${u.id}')" class="text-slate-500 hover:text-emerald-600 mr-3 text-xs font-bold"><i class="fas fa-key mr-1"></i>Redefinir senha</button>${u.id === me.id ? '<span class="text-xs text-slate-400">você</span>' : `<button onclick="delUser('${u.id}')" title="Excluir usuário" class="text-slate-400 hover:text-red-600"><i class="fas fa-trash-alt"></i></button>`}</td></tr>`).join('');
+  const users = `<div><h3 class="font-bold text-lg mb-1">Usuários</h3><p class="text-sm text-slate-500 mb-3">Administrador gerencia usuários, logo e backup. Operador usa o sistema e só muda a própria senha.</p>
+    <div class="overflow-x-auto border border-slate-200 rounded-xl mb-4"><table class="w-full text-left text-sm"><thead><tr class="bg-slate-50 text-xs font-bold text-slate-500"><th class="p-3">Nome</th><th class="p-3">Usuário</th><th class="p-3">Perfil</th><th class="p-3 text-right">Ações</th></tr></thead><tbody class="divide-y divide-slate-200">${rows}</tbody></table></div>
+    <form onsubmit="addUser(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl p-4 bg-slate-50 rounded-2xl border border-slate-200">
+      <label class="${lab}">Nome<input id="nu_name" required class="${inp}"></label>
+      <label class="${lab}">Usuário de login<input id="nu_user" required autocomplete="off" class="${inp}"></label>
+      <label class="${lab}">Senha<input id="nu_pass" type="password" required minlength="4" autocomplete="new-password" class="${inp}"></label>
+      <label class="${lab}">Perfil<select id="nu_role" class="${inp}"><option value="user">Operador</option><option value="admin">Administrador</option></select></label>
+      <label class="${lab} sm:col-span-2">Foto (opcional)<input id="nu_photo" type="file" accept="image/*" class="${inp}"></label>
+      <div class="sm:col-span-2"><button class="${btn} bg-ink text-white hover:bg-emerald-600"><i class="fas fa-user-plus mr-2"></i>Cadastrar usuário</button></div></form></div>`;
+  return head('Configurações') + `<div class="${card} p-6 space-y-8">${access}${users}
+    <div><h3 class="font-bold text-lg mb-3">Logo da fazenda</h3>
+      <div class="flex flex-wrap items-center gap-6 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+        <div class="w-52 h-28 bg-white border border-slate-300 rounded-xl flex items-center justify-center p-2">${logoHtml(80)}</div>
+        <div class="space-y-3"><input type="file" accept="image/png,image/jpeg,image/webp" onchange="pickLogo(event)" class="text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:font-bold file:bg-emerald-50 file:text-emerald-700">
+        <button onclick="removeLogo()" class="${btn} bg-red-50 text-red-600 border border-red-200">Remover logo</button></div>
+      </div></div>
+    <div><h3 class="font-bold text-lg mb-3">Dados e backup</h3><div class="flex flex-wrap gap-3">
+      <button onclick="exportExcel()" class="${btn} bg-ink text-white hover:bg-emerald-600"><i class="fas fa-file-excel mr-2"></i>Exportar para Excel</button>
+      <button onclick="exportJSON()" class="${btn} bg-blue-600 text-white hover:bg-blue-700"><i class="fas fa-download mr-2"></i>Baixar backup</button>
+      <label class="${btn} bg-slate-100 text-slate-700 cursor-pointer hover:bg-slate-200"><i class="fas fa-upload mr-2"></i>Restaurar backup<input type="file" accept="application/json" onchange="importJSON(event)" class="hidden"></label>
+    </div><p class="text-xs text-slate-400 mt-3">Os dados ficam só neste navegador, e os PDFs anexados no Financeiro também (eles não entram no backup). Baixe um backup com frequência: ele inclui usuários e senhas (em formato embaralhado). O login é uma proteção local e não substitui um servidor com autenticação.</p></div></div>`;
+}
+function saveMyAccess(e) {
+  e.preventDefault();
+  const user = $('sa_user').value.trim(), np = $('sa_new').value;
+  if (me.pass !== passHash(me.id, $('sa_cur').value)) return notify('Senha atual incorreta.');
+  if (db.users.some(x => x.id !== me.id && x.user.toLowerCase() === user.toLowerCase())) return notify('Já existe outro usuário com esse nome de login.');
+  if (np && (np.length < 4 || np !== $('sa_conf').value)) return notify('A nova senha precisa ter 4 ou mais caracteres e ser igual à confirmação.');
+  me.name = $('sa_name').value.trim(); me.user = user;
+  if (np) { me.pass = passHash(me.id, np); me.mustChange = false; }
+  save(); setAvatar(); show('settings'); notify('Acesso atualizado.');
+}
+function addUser(e) {
+  e.preventDefault();
+  if (me.role !== 'admin') return;
+  const user = $('nu_user').value.trim(), id = uid(), file = $('nu_photo').files[0], pw = $('nu_pass').value;
+  if (db.users.some(x => x.user.toLowerCase() === user.toLowerCase())) return notify('Já existe um usuário com esse nome de login.');
+  const add = async photo => {
+    const u = { id, user, name: $('nu_name').value.trim() || user, role: $('nu_role').value, pass: passHash(id, $('nu_pass').value), mustChange: false };
+    if (photo) u.photo = photo;
+    db.users.push(u); save(); show('settings');
+    if (await askConfirm('Deseja imprimir o cartão de acesso dele agora?', { kind: 'success', title: 'Usuário cadastrado!', ok: 'Imprimir cartão', cancel: 'Agora não' })) printCard(id, pw);
+  };
+  file ? resizePhoto(file, add) : add();
+}
+function printCard(id, pass) {
+  const u = db.users.find(x => x.id === id), w = window.open('', '_blank');
+  if (!w) return notify('Permita pop-ups para imprimir o cartão.');
+  const logo = db.customLogo ? `<img src="${db.customLogo}" style="max-height:9mm;max-width:34mm;object-fit:contain;background:#fff;border-radius:1.5mm;padding:1mm 2mm">` : `<div class="wm"><svg width="16" height="16" viewBox="0 0 24 24" fill="#5EEAD4"><path d="M20 4C9 4 4 9 4 15c0 1.7.5 3.2 1.4 4.4C6.3 14 11 10 17 9c-5 2-9 6-10 11 1 .3 2 .5 3 .5 7 0 10-6 10-16.5z"/></svg>LACTAGEST</div>`;
+  const photo = u.photo ? `<img class="ph" src="${u.photo}" alt="">` : `<div class="ph ini">${esc((u.name || u.user).slice(0, 2).toUpperCase())}</div>`;
+  const url = location.protocol.startsWith('http') ? location.origin + location.pathname : '';
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Cartão de acesso – ${esc(u.name)}</title><style>
+    @page{size:A4;margin:14mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#222} .cut{display:inline-block;border:.3mm dashed #888;padding:2.5mm}
+    .card{width:85.6mm;height:54mm;border-radius:4mm;padding:4.5mm;color:#F4F7FF;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(135deg,#0B1020 0%,#16325A 62%,#0F9488 150%)}
+    .top{display:flex;justify-content:space-between;align-items:center} .wm{font-weight:800;letter-spacing:.8mm;font-size:4.4mm;display:flex;align-items:center;gap:1.5mm;color:#fff}
+    .tag{font-size:2.3mm;letter-spacing:.5mm;color:#7FB0FF;font-weight:700} .mid{display:flex;gap:4mm;align-items:center}
+    .ph{width:19mm;height:19mm;border-radius:50%;object-fit:cover;border:.6mm solid #5EEAD4;flex-shrink:0} .ini{display:flex;align-items:center;justify-content:center;font-size:6mm;font-weight:800;background:#123E40;color:#5EEAD4}
+    .nm{font-size:4mm;font-weight:700;margin-bottom:2mm} .row{font-size:2.6mm;color:#98A6C7} .val{font-family:'Courier New',monospace;font-size:3.6mm;color:#FCD34D;font-weight:700;margin-bottom:1mm}
+    .ft{font-size:2.2mm;color:#98A6C7;display:flex;justify-content:space-between;gap:2mm} .help{margin-top:6mm;font-size:3mm;color:#666}
+  </style></head><body onload="print()"><div class="cut"><div class="card">
+    <div class="top">${logo}<div class="tag">CARTÃO DE ACESSO</div></div>
+    <div class="mid">${photo}<div><div class="nm">${esc(u.name)}</div><div class="row">Usuário</div><div class="val">${esc(u.user)}</div><div class="row">Senha</div><div class="val">${esc(pass)}</div></div></div>
+    <div class="ft"><span>${esc(url)}</span><span>Pessoal e intransferível</span></div></div></div>
+    <p class="help">Recorte na linha tracejada. Guarde o cartão em local seguro.</p></body></html>`);
+  w.document.close();
+}
+async function cardFor(id) {
+  if (me.role !== 'admin') return;
+  const u = db.users.find(x => x.id === id);
+  const p = await askText('Digite a senha que vai no cartão. Se for diferente da atual, a senha de ' + u.name + ' será redefinida para ela (mínimo 4 caracteres).', 'Senha do cartão', 'Cartão de acesso');
+  if (p === null) return;
+  if (p.length < 4) return notify('Senha muito curta.');
+  if (u.pass !== passHash(id, p)) {
+    if (!await askConfirm('Essa senha é diferente da atual. Redefinir a senha de ' + u.name + ' e imprimir o cartão?', { title: 'Redefinir senha?', ok: 'Redefinir e imprimir' })) return;
+    u.pass = passHash(id, p); u.mustChange = false; save();
+  }
+  printCard(id, p);
+}
+async function resetPass(id) {
+  if (me.role !== 'admin') return;
+  const p = await askText('Digite a nova senha para este usuário (mínimo 4 caracteres).', 'Nova senha', 'Redefinir senha');
+  if (p === null) return;
+  if (p.length < 4) return notify('Senha muito curta.');
+  const u = db.users.find(x => x.id === id);
+  u.pass = passHash(id, p); u.mustChange = id !== me.id; save();
+  if (await askConfirm('Deseja imprimir o cartão de acesso com a nova senha?', { kind: 'success', title: 'Senha redefinida!', ok: 'Imprimir cartão', cancel: 'Agora não' })) printCard(id, p);
+}
+async function delUser(id) {
+  if (me.role !== 'admin' || id === me.id) return;
+  if (!await askConfirm('Ele não conseguirá mais entrar no sistema.', { danger: true, title: 'Excluir este usuário?', ok: 'Excluir' })) return;
+  db.users = db.users.filter(x => x.id !== id); save(); show('settings');
+}
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  Object.keys(M).forEach(k => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(db[k]), M[k].t.slice(0, 30).replace(/[\/\\?*\[\]:]/g, '')));
+  XLSX.writeFile(wb, 'Lactagest.xlsx');
+}
+function exportJSON() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: 'application/json' }));
+  a.download = 'lactagest_backup_' + today() + '.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+function importJSON(ev) {
+  const file = ev.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try { const d = JSON.parse(e.target.result); if (!Array.isArray(d.animais)) throw 0; db = { ...db, ...d }; ensureUsers(); notify('Backup restaurado. Entre novamente.'); logout(); }
+    catch { notify('Arquivo inválido: use um backup gerado pelo Lactagest.'); }
+  };
+  r.readAsText(file);
+}
+
+/* ============ Início ============ */
+window.addEventListener('DOMContentLoaded', () => {
+  load(); logos();
+  const u = sessionStorage.getItem(SESSION);
+  if (u) enter(u);
+});
+</script>
+<!-- Supabase (nuvem): preencha a URL e a chave abaixo para ativar -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // 1. Conexão com o seu banco (use só a chave "anon public", nunca a "service_role")
+  const supabaseUrl = 'COLE_SUA_PROJECT_URL_AQUI';
+  const supabaseKey = 'COLE_SUA_CHAVE_ANON_PUBLIC_AQUI';
+  const nuvem = (window.supabase && supabaseUrl.startsWith('https://')) ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+
+  // 2. Exemplo de função para SALVAR dado na nuvem
+  async function salvarDado(valorDigitado) {
+    if (!nuvem) return;
+    const { error } = await nuvem
+      .from('dados') // Nome da tabela que você criou
+      .insert([{ texto: valorDigitado }]); // Nome da coluna e o valor
+
+    if (error) console.error('Erro ao salvar:', error);
+    else carregarDados(); // Atualiza a tela após salvar
+  }
+
+  // 3. Exemplo de função para LER dados da nuvem (Sincronização)
+  async function carregarDados() {
+    if (!nuvem) return;
+    const { data, error } = await nuvem
+      .from('dados')
+      .select('*');
+
+    if (error) console.error('Erro ao ler:', error);
+    else {
+      console.log('Dados sincronizados:', data);
+      // Aqui você coloca o código que exibe 'data' na tela do seu HTML
+    }
+  }
+
+  // Carrega os dados assim que o site abrir no celular ou PC
+  carregarDados();
+</script>
+</body>
+</html>
